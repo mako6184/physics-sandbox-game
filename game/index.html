@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flop Lab — a gravity toy box</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    display: flex;
+    font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+    background: #f3e9d2;
+    color: #2c3542;
+  }
+  /* ---- the tool bench down the left side ---- */
+  #bench {
+    width: 176px; flex: 0 0 176px; height: 100%;
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 14px 12px 12px;
+    background: #fff6e3;
+    border-right: 3px solid #e3cf9f;
+    overflow-y: auto;
+  }
+  #bench h1 {
+    margin: 0; font-size: 27px; font-weight: 900; letter-spacing: 0.5px;
+    color: #d3543c;
+  }
+  #bench .tag { margin: -6px 0 2px; font-size: 11.5px; color: #8a7a55; }
+  #bench h2 {
+    margin: 6px 0 0; font-size: 11px; font-weight: 800; letter-spacing: 1.6px;
+    color: #a08c5a; text-transform: uppercase;
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  button.tool, button.act {
+    font: inherit; font-size: 13.5px; font-weight: 700;
+    padding: 7px 10px; border-radius: 9px; cursor: pointer;
+    border: 2px solid #d9c48d; background: #fffdf6; color: #2c3542;
+  }
+  button.tool small, button.act small { font-weight: 600; color: #a08c5a; font-size: 10.5px; }
+  button.tool:hover, button.act:hover { border-color: #c9a959; }
+  button.tool.on {
+    background: #ffdf6b; border-color: #d3543c; color: #71301f;
+    box-shadow: 0 2px 0 #d3543c;
+  }
+  button.grav.on { background: #bfe3f2; border-color: #2e7ea6; color: #174a63; box-shadow: 0 2px 0 #2e7ea6; }
+  button.act.danger { border-color: #d98a7e; }
+  button.act.danger:hover { background: #fbe3de; }
+  #hud {
+    margin-top: auto; font-size: 12.5px; line-height: 1.5; color: #6d5c36;
+    border-top: 2px dashed #e3cf9f; padding-top: 8px;
+  }
+  #hud b { color: #2c3542; }
+  /* ---- the world ---- */
+  #stage { position: relative; flex: 1 1 auto; height: 100%; }
+  #game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+  #hint {
+    position: absolute; left: 12px; bottom: 34px; max-width: 70%;
+    font-size: 13px; font-weight: 600; color: #40506b;
+    background: rgba(255, 250, 235, 0.88); border: 1.5px solid #e3cf9f;
+    padding: 5px 10px; border-radius: 8px; pointer-events: none;
+  }
+  /* Read aloud, never shown: the status line screen readers announce. */
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<aside id="bench" aria-label="Tool bench">
+  <h1>FLOP LAB</h1>
+  <p class="tag">a gravity toy box</p>
+
+  <h2>Tools</h2>
+  <div class="row" id="tools">
+    <button class="tool" data-tool="ball">Ball <small>B</small></button>
+    <button class="tool" data-tool="crate">Crate <small>C</small></button>
+    <button class="tool" data-tool="plank">Plank <small>drag · P</small></button>
+    <button class="tool" data-tool="beam">Beam <small>drag, fixed · F</small></button>
+    <button class="tool" data-tool="balloon">Balloon <small>N</small></button>
+    <button class="tool" data-tool="bomb">Bomb <small>X</small></button>
+    <button class="tool" data-tool="grab">Hand <small>G</small></button>
+    <button class="tool" data-tool="erase">Eraser <small>E</small></button>
+  </div>
+
+  <h2>Gravity</h2>
+  <div class="row" id="gravities">
+    <button class="tool grav" data-gravity="down">Down <small>1</small></button>
+    <button class="tool grav" data-gravity="low">Low <small>2</small></button>
+    <button class="tool grav" data-gravity="zero">Zero <small>3</small></button>
+    <button class="tool grav" data-gravity="up">Up <small>4</small></button>
+  </div>
+
+  <h2>Scenes</h2>
+  <div class="row" id="scenes">
+    <button class="act" data-scene="tower">Tower</button>
+    <button class="act" data-scene="dominoes">Dominoes</button>
+    <button class="act" data-scene="pyramid">Pyramid</button>
+    <button class="act" data-scene="bridge">Bridge</button>
+    <button class="act" data-scene="rain">Ball rain</button>
+  </div>
+
+  <h2>Actions</h2>
+  <div class="row">
+    <button class="act" id="pauseBtn">Pause <small>Space</small></button>
+    <button class="act danger" id="boomBtn">Detonate</button>
+    <button class="act" id="clearBtn">Clear</button>
+    <button class="act" id="soundBtn">Sound: on</button>
+  </div>
+
+  <div id="hud">Objects: <b id="hudCount">0</b><br>Gravity: <b id="hudGravity">Down</b></div>
+</aside>
+
+<main id="stage">
+  <canvas id="game" aria-label="Flop Lab sandbox: pick a tool and click to drop toys, drag planks and beams to build, flip gravity, and set off bombs"></canvas>
+  <div id="hint">Pick a tool, then click the world. Drag to paint balls, aim planks, or fling things with the hand.</div>
+  <p id="status" role="status" aria-live="polite"></p>
+</main>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
